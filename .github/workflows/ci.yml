@@ -1,0 +1,26 @@
+name: .NET CI Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore XYZEventsAPI/XYZEventsAPI.csproj
+
+      - name: Build project
+        run: dotnet build XYZEventsAPI/XYZEventsAPI.csproj --configuration Release --no-restore
