@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XYZ Events Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Navbar -->
+  <nav class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold tracking-tight text-indigo-400">XYZ Events</h1>
+    <div id="navUser" class="hidden flex items-center gap-4 text-sm">
+      <span id="userBadge" class="bg-slate-800 px-3 py-1 rounded-full text-slate-300"></span>
+      <button onclick="logout()" class="bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded text-white font-medium">Logout</button>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-6">
+
+    <!-- Auth Section -->
+    <section id="authSection" class="max-w-md mx-auto mt-10 bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-lg">
+      <div class="flex gap-4 mb-6 border-b border-slate-800 pb-2">
+        <button id="tabLogin" onclick="toggleAuth('login')" class="font-semibold text-indigo-400 border-b-2 border-indigo-400 pb-1">Login</button>
+        <button id="tabRegister" onclick="toggleAuth('register')" class="font-semibold text-slate-400 pb-1">Register</button>
+      </div>
+
+      <form id="loginForm" onsubmit="login(event)" class="space-y-4">
+        <input id="loginEmail" type="email" placeholder="Email" required class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+        <input id="loginPassword" type="password" placeholder="Password" required class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2 rounded font-semibold">Sign In</button>
+        <p class="text-xs text-slate-400 text-center pt-2">Default SuperAdmin: <code class="text-indigo-300">admin@xyzevents.com</code> / <code class="text-indigo-300">Admin@123</code></p>
+      </form>
+
+      <form id="registerForm" onsubmit="register(event)" class="space-y-4 hidden">
+        <input id="regName" type="text" placeholder="Full Name" required class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+        <input id="regEmail" type="email" placeholder="Email" required class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+        <input id="regPassword" type="password" placeholder="Password" required class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded font-semibold">Create Account</button>
+      </form>
+    </section>
+
+    <!-- App Dashboard -->
+    <section id="appSection" class="hidden space-y-6">
+      <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <button onclick="showView('events')" class="view-btn bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded text-sm font-medium">Browse Events</button>
+        <button onclick="showView('bookings')" class="view-btn bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded text-sm font-medium">My Bookings</button>
+        <button id="btnManage" onclick="showView('manage')" class="view-btn hidden bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded text-sm font-medium">Manage Events</button>
+        <button id="btnReports" onclick="showView('reports')" class="view-btn hidden bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded text-sm font-medium">Reports Dashboard</button>
+        <button id="btnUsers" onclick="showView('users')" class="view-btn hidden bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded text-sm font-medium">User Roles</button>
+      </div>
+
+      <div id="alertBox" class="hidden p-3 rounded text-sm font-medium"></div>
+
+      <!-- Browse Events -->
+      <div id="view-events" class="view-panel grid md:grid-cols-2 gap-4"></div>
+
+      <!-- My Bookings -->
+      <div id="view-bookings" class="view-panel hidden space-y-3"></div>
+
+      <!-- Manage Events (Organiser / SuperAdmin) -->
+      <div id="view-manage" class="view-panel hidden space-y-6">
+        <form onsubmit="handleCreateEvent(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-xl grid md:grid-cols-2 gap-4">
+          <h2 class="md:col-span-2 text-lg font-semibold text-indigo-400">Create New Event</h2>
+          <input id="evTitle" placeholder="Event Title" required class="bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+          <input id="evLocation" placeholder="Location" required class="bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+          <input id="evDate" type="datetime-local" required class="bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+          <input id="evCapacity" type="number" min="1" placeholder="Seat Capacity" required class="bg-slate-800 border border-slate-700 rounded px-3 py-2" />
+          <textarea id="evDesc" placeholder="Description" class="md:col-span-2 bg-slate-800 border border-slate-700 rounded px-3 py-2"></textarea>
+          <button type="submit" class="md:col-span-2 bg-indigo-600 hover:bg-indigo-500 py-2 rounded font-semibold">Create Draft Event</button>
+        </form>
+        <div id="managedEventsList" class="space-y-3"></div>
+      </div>
+
+      <!-- Reports Dashboard -->
+      <div id="view-reports" class="view-panel hidden space-y-6">
+        <div id="reportCards" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        <div id="reportTable" class="space-y-3"></div>
+      </div>
+
+      <!-- Users (SuperAdmin) -->
+      <div id="view-users" class="view-panel hidden space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || 'null');
+
+    function showAlert(msg, isError = false) {
+      const box = document.getElementById('alertBox');
+      box.textContent = msg;
+      box.className = `p-3 rounded text-sm font-medium ${isError ? 'bg-rose-900/60 text-rose-200 border border-rose-700' : 'bg-emerald-900/60 text-emerald-200 border border-emerald-700'}`;
+      setTimeout(() => box.classList.add('hidden'), 4000);
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : null });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Request failed');
+      return data;
+    }
+
+    function toggleAuth(mode) {
+      document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('tabLogin').className = mode === 'login' ? 'font-semibold text-indigo-400 border-b-2 border-indigo-400 pb-1' : 'font-semibold text-slate-400 pb-1';
+      document.getElementById('tabRegister').className = mode === 'register' ? 'font-semibold text-indigo-400 border-b-2 border-indigo-400 pb-1' : 'font-semibold text-slate-400 pb-1';
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      try {
+        const data = await api('/api/auth/login', 'POST', {
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPassword').value
+        });
+        token = data.token;
+        user = { id: data.id, fullName: data.fullName, email: data.email, role: data.role };
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        initApp();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function register(e) {
+      e.preventDefault();
+      try {
+        await api('/api/auth/register', 'POST', {
+          fullName: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPassword').value
+        });
+        alert('Account created! Please sign in.');
+        toggleAuth('login');
+      } catch (err) { alert(err.message); }
+    }
+
+    function logout() {
+      localStorage.clear();
+      token = null; user = null;
+      location.reload();
+    }
+
+    function initApp() {
+      if (!token || !user) return;
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('navUser').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = `${user.fullName} (${user.role})`;
+
+      if (user.role === 'SuperAdmin' || user.role === 'Organiser') {
+        document.getElementById('btnManage').classList.remove('hidden');
+        document.getElementById('btnReports').classList.remove('hidden');
+      }
+      if (user.role === 'SuperAdmin') {
+        document.getElementById('btnUsers').classList.remove('hidden');
+      }
+      showView('events');
+    }
+
+    function showView(name) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`view-${name}`).classList.remove('hidden');
+      if (name === 'events') loadEvents();
+      if (name === 'bookings') loadBookings();
+      if (name === 'manage') loadManagedEvents();
+      if (name === 'reports') loadReports();
+      if (name === 'users') loadUsers();
+    }
+
+    async function loadEvents() {
+      const list = await api('/api/events');
+      const container = document.getElementById('view-events');
+      if (!list.length) return container.innerHTML = '<p class="text-slate-400">No published events yet.</p>';
+      container.innerHTML = list.map(ev => `
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">${ev.title}</h3>
+            <p class="text-sm text-slate-400 mt-1">${ev.description}</p>
+            <p class="text-xs text-slate-400 mt-3">${new Date(ev.eventDate).toLocaleString()} • ${ev.location}</p>
+          </div>
+          <div class="flex justify-between items-center pt-3 border-t border-slate-800">
+            <span class="text-sm font-medium ${ev.remainingSeats > 0 ? 'text-emerald-400' : 'text-rose-400'}">
+              ${ev.remainingSeats} / ${ev.capacity} seats left
+            </span>
+            <button onclick="bookEvent(${ev.id})" ${ev.remainingSeats === 0 ? 'disabled' : ''} class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 px-4 py-1.5 rounded text-sm font-semibold">
+              Register
+            </button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function bookEvent(eventId) {
+      try {
+        const res = await api('/api/bookings', 'POST', { eventId });
+        showAlert(res.message);
+        loadEvents();
+      } catch (err) { showAlert(err.message, true); }
+    }
+
+    async function loadBookings() {
+      const list = await api('/api/bookings/my-history');
+      const container = document.getElementById('view-bookings');
+      if (!list.length) return container.innerHTML = '<p class="text-slate-400">No bookings yet.</p>';
+      container.innerHTML = list.map(b => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex justify-between items-center">
+          <div>
+            <h4 class="font-semibold">${b.eventTitle}</h4>
+            <p class="text-xs text-slate-400">${new Date(b.eventDate).toLocaleString()} • ${b.location}</p>
+            <span class="inline-block mt-1 text-xs px-2 py-0.5 rounded ${b.status === 'Confirmed' ? 'bg-emerald-900 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${b.status}</span>
+          </div>
+          ${b.status === 'Confirmed' ? `<button onclick="cancelBooking(${b.bookingId})" class="bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded text-xs font-semibold">Cancel</button>` : ''}
+        </div>`).join('');
+    }
+
+    async function cancelBooking(id) {
+      try {
+        const res = await api(`/api/bookings/${id}/cancel`, 'PATCH');
+        showAlert(res.message);
+        loadBookings();
+      } catch (err) { showAlert(err.message, true); }
+    }
+
+    async function handleCreateEvent(e) {
+      e.preventDefault();
+      try {
+        const res = await api('/api/events', 'POST', {
+          title: document.getElementById('evTitle').value,
+          description: document.getElementById('evDesc').value,
+          eventDate: document.getElementById('evDate').value,
+          location: document.getElementById('evLocation').value,
+          capacity: parseInt(document.getElementById('evCapacity').value)
+        });
+        showAlert(res.message);
+        e.target.reset();
+        loadManagedEvents();
+      } catch (err) { showAlert(err.message, true); }
+    }
+
+    async function loadManagedEvents() {
+      const list = await api('/api/events/manage');
+      const container = document.getElementById('managedEventsList');
+      container.innerHTML = list.map(ev => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex justify-between items-center">
+          <div>
+            <h4 class="font-semibold">${ev.title} <span class="text-xs ml-2 px-2 py-0.5 rounded bg-slate-800 text-indigo-300">${ev.status}</span></h4>
+            <p class="text-xs text-slate-400">${ev.location} • Booked: ${ev.bookedSeats}/${ev.capacity}</p>
+          </div>
+          ${ev.status === 'Draft' ? `<button onclick="publishEvent(${ev.id})" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs font-semibold">Publish</button>` : ''}
+        </div>`).join('');
+    }
+
+    async function publishEvent(id) {
+      try {
+        const res = await api(`/api/events/${id}/publish`, 'PATCH');
+        showAlert(res.message);
+        loadManagedEvents();
+      } catch (err) { showAlert(err.message, true); }
+    }
+
+    async function loadReports() {
+      const data = await api('/api/reports/dashboard');
+      document.getElementById('reportCards').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl"><p class="text-xs text-slate-400">Total Events</p><p class="text-2xl font-bold">${data.totalEvents}</p></div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl"><p class="text-xs text-slate-400">Published</p><p class="text-2xl font-bold text-indigo-400">${data.publishedEvents}</p></div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl"><p class="text-xs text-slate-400">Confirmed Bookings</p><p class="text-2xl font-bold text-emerald-400">${data.totalConfirmedBookings}</p></div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl"><p class="text-xs text-slate-400">Total Capacity</p><p class="text-2xl font-bold">${data.totalCapacity}</p></div>`;
+      document.getElementById('reportTable').innerHTML = data.events.map(ev => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+          <div class="flex justify-between font-semibold">
+            <span>${ev.title} (${ev.status})</span>
+            <span class="text-indigo-400">${ev.confirmedBookings}/${ev.capacity} (${ev.occupancyPercent}%)</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Participants: ${ev.participants.length ? ev.participants.map(p => p.fullName).join(', ') : 'None yet'}</p>
+        </div>`).join('');
+    }
+
+    async function loadUsers() {
+      const users = await api('/api/auth/users');
+      document.getElementById('view-users').innerHTML = users.map(u => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex justify-between items-center">
+          <div>
+            <p class="font-semibold">${u.fullName}</p>
+            <p class="text-xs text-slate-400">${u.email}</p>
+          </div>
+          <select onchange="changeRole(${u.id}, this.value)" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-sm">
+            ${['Participant', 'Organiser', 'SuperAdmin'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+        </div>`).join('');
+    }
+
+    async function changeRole(id, role) {
+      try {
+        const res = await api(`/api/auth/users/${id}/role`, 'PATCH', { role });
+        showAlert(res.message);
+      } catch (err) { showAlert(err.message, true); }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
